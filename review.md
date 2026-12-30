@@ -211,7 +211,7 @@ Each column next to a call has one meaning:
 
 Arguments that were already different when the method was called are not in the list. Select the call to see them on the right side under **Arguments**.
 
-The left side, **Execution diff**, compares what ran; the right side, **Code diff**, compares the source of the selected method. They do not depend on each other. A call can be gone although its method is the same, because it is called from another place now or not at all.
+The left side compares what ran; the right side compares the source of the selected method. They do not depend on each other. A call can be gone although its method is the same, because it is called from another place now or not at all.
 
 Without `--once`, the old code runs twice. Values that differ between those two runs, such as timestamps, are left out and named at the bottom of the page. When you click by hand there is only one old session; then only times within the session and random UUIDs are left out.
 
@@ -233,18 +233,19 @@ If changed code calls another method whose result differs too, the caller gets a
 
 In a project with several modules, the top of the page says how many changes each module contains. The first column of the calls names the module, once for all calls of the same module that follow each other. The module is taken from the place the running application loaded the class from; when that does not tell it, from the folder of the source file. Each module has its own color as long as there are no more than 36; the colors stay the same between reviews until modules are added or removed.
 
-### All code changes
+## Code diff
 
-The right side shows only the code of the selected call. **Show all code changes** at the top of the page, under "Changed code", lists every method, constructor and block of fields that differs between the two sessions, by module and class, whether it ran or not. Select a class to see its changes, and a change to see its code. A class shows how many of its changed methods have recorded calls, for example "8 of 9 methods".
+The page has two reviews, selected at its top. **Execution diff** compares two sessions, as described above. **Code diff** compares two commits and needs no recorded session. Select a branch or a commit under "From" and "To", for each repository of the project, and press **Compare**. At first the current branch is compared with the point where it left the main branch. The lists contain all branches and the last 200 commits. Changes that are not committed are not compared.
 
-| Column | Meaning |
-|---|---|
-| Code | new, removed, changed, renamed, moved. "Names changed" means that only names of parameters or of called methods are different. |
-| Recorded calls | Calls in all requests of the old → the new session; one number for a new or removed method. **none**: no call was recorded. **not recorded**: the agent does not record such code, so it may have run. |
+The differences are listed by repository, module and class. Select a class to see its changes, and a change to see its code. A Java file is split into its methods, constructors and fields. The rest of it, such as imports and the header of the class, is one more entry of the class. Tests are listed the same way and marked "test". Any other file, for example a template or a README, is one entry.
+
+The column "Code" says new, removed, changed, renamed or moved. "Names changed" means that only names of parameters or of called methods are different, "only comments or formatting" that the program is the same.
+
+A saved page shows the code diff of the two versions it was made for. Other commits can be selected only while the review tool is running.
 
 ## Limits
 
 - The page describes this scenario only. A page without differences does not show that a change is safe.
 - The database, static fields, constructors, getters (also those of records), setters and changes a method makes to its own object are not recorded.
-- **All code changes** lists methods, constructors and fields of the Java code. Tests, files other than Java, imports and the headers of classes, for example their annotations, are not compared.
+- The code diff leaves out blank lines and the order of methods in a class. Of a binary file only the name is shown, and of a very long difference the first 2,000 lines. On a page made from the working folder (`--scenario` or `--app`), a new file that is not Java is listed only after `git add`.
 - The old code runs in a separate folder. A scenario that needs files outside of git must name them with `copy`.
