@@ -160,7 +160,7 @@ A session is one recording of your case; it is not the HTTP session of the appli
 
 The code only explains the differences. Modules can have git repositories of their own inside the project folder. A session then notes the branch and commit of each repository, and the comparison lists which modules ran in which version. The list of sessions has one column for each repository. A module that comes as a finished JAR is not listed.
 
-The list box **Request** contains the requests of both sessions as matched pairs, in the order in which they were made, with your checkpoints between them. Select one to see its calls. **Previous** and **Next** go through the differences of all requests.
+The list box **Request** contains the requests of both sessions as matched pairs, in the order in which they were made, with your checkpoints between them. Select one to see its calls.
 
 The sessions can have different numbers of requests, for example because one was recorded later. Requests are matched by the calls that ran inside and by their arguments, not by the method they started with. The order is kept. "Request 29 → 26" was the 29th of the old session and is the 26th of the new one. A request that was made in one session only is listed, but not compared.
 
@@ -187,7 +187,7 @@ java -jar arachna-review.jar --app "reset-test-data.cmd && mvn spring-boot:run"
 
 ## Values next to the code
 
-Each line of code shows the calls made there with their recorded results, for example `isIsbn13: false`. An object is shown with its class and its identity, for example `loadClaim: Claim #770`; the same number is the same object. Each session numbers its own objects, so a call of both sessions shows two numbers, `Claim #770 → #640`. That is not a difference. "Did not run" is shown for methods of the same class, where the source leaves no doubt about which method is meant. A call to another class without a value either did not run or is not recorded, for example because it belongs to a library.
+The column next to the code shows the calls made in each line with their recorded results, for example `isIsbn13(…) returned false`. An object is shown with its class and its identity, for example `loadClaim(…) returned Claim #770`; the same number is the same object. Each session numbers its own objects, so a call of both sessions shows two numbers, `Claim #770 → #640`. That is not a difference. "Did not run" is shown for methods of the same class, where the source leaves no doubt about which method is meant. A call to another class without a value either did not run or is not recorded, for example because it belongs to a library.
 
 ## How the page reaches its conclusions
 
@@ -198,8 +198,20 @@ Calls of both sessions are paired by method and arguments. For each pair three f
 | filled dot | The code changed, the arguments are the same and the result is different. The difference starts here. |
 | hollow dot | The code changed, and the arguments or a called method differ too. Its own share is unknown. |
 | hollow dot, "Cause not recorded" | Same code, same arguments, different result. |
-| green line with + | This call ran only in the second session. |
-| red line with − | This call ran only in the first session. |
+| green row with + | This call ran only in the second session. |
+| red row with − | This call ran only in the first session. |
+
+Each column next to a call has one meaning:
+
+| Column | Meaning |
+|---|---|
+| Code | The source of the method differs: changed, new, removed, renamed, moved, other parameters or names changed. Select the call to see it on the right side. Empty: the code is the same. |
+| Return value | What the call returned, or the exception it threw. A difference is shown as `old → new`. |
+| Changed objects | Arguments and other objects that the method changed. A difference is shown as `old → new`, a name in grey was changed in the same way in both sessions. |
+
+Arguments that were already different when the method was called are not in the list. Select the call to see them on the right side under **Arguments**.
+
+The left side, **Execution diff**, compares what ran; the right side, **Code diff**, compares the source of the selected method. They do not depend on each other. A call can be gone although its method is the same, because it is called from another place now or not at all.
 
 Without `--once`, the old code runs twice. Values that differ between those two runs, such as timestamps, are left out and named at the bottom of the page. When you click by hand there is only one old session; then only times within the session and random UUIDs are left out.
 
@@ -219,11 +231,20 @@ If changed code calls another method whose result differs too, the caller gets a
 
 ### Modules
 
-In a project with several modules, the top of the page says how many changes each module contains. The call tree names the module where a call enters another one. The module is taken from the place the running application loaded the class from; when that does not tell it, from the folder of the source file. Each module has its own color as long as there are no more than 36; the colors stay the same between reviews until modules are added or removed.
+In a project with several modules, the top of the page says how many changes each module contains. The first column of the calls names the module, once for all calls of the same module that follow each other. The module is taken from the place the running application loaded the class from; when that does not tell it, from the folder of the source file. Each module has its own color as long as there are no more than 36; the colors stay the same between reviews until modules are added or removed.
+
+### All code changes
+
+The right side shows only the code of the selected call. **Show all code changes** at the top of the page, under "Changed code", lists every method, constructor and block of fields that differs between the two sessions, by module and class, whether it ran or not. Select a class to see its changes, and a change to see its code. A class shows how many of its changed methods have recorded calls, for example "8 of 9 methods".
+
+| Column | Meaning |
+|---|---|
+| Code | new, removed, changed, renamed, moved. "Names changed" means that only names of parameters or of called methods are different. |
+| Recorded calls | Calls in all requests of the old → the new session; one number for a new or removed method. **none**: no call was recorded. **not recorded**: the agent does not record such code, so it may have run. |
 
 ## Limits
 
 - The page describes this scenario only. A page without differences does not show that a change is safe.
 - The database, static fields, constructors, getters (also those of records), setters and changes a method makes to its own object are not recorded.
-- The left side shows only calls. Code that changed without a recorded call is listed on the right, under **Changes outside this flow**.
+- **All code changes** lists methods, constructors and fields of the Java code. Tests, files other than Java, imports and the headers of classes, for example their annotations, are not compared.
 - The old code runs in a separate folder. A scenario that needs files outside of git must name them with `copy`.
