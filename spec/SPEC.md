@@ -1,6 +1,6 @@
 # Arachna Trace Trace Format — Specification
 
-**Status:** Draft. Wire format frozen at v1.4 (`major=1`, `minor=4`).
+**Status:** Draft. Wire format frozen at v1.5 (`major=1`, `minor=5`).
 **Audience:** People writing a Arachna Trace agent in a language other than
 Java, or people writing a non-reference processor that consumes the
 format.
@@ -118,7 +118,7 @@ The wire format carries a 32-bit version: `major:int16` followed by
   5-byte frame header and skipping past `payload_len` bytes
   (see [WIRE-FORMAT §3](WIRE-FORMAT.md)).
 
-Current version: **`major = 1`, `minor = 4`**. The format is pre-1.0
+Current version: **`major = 1`, `minor = 5`**. The format is pre-1.0
 in the sense that there are no external consumers; the major has
 nonetheless been used as `1` from the start. A future change of
 governance (e.g. opening the spec to outside implementors) MAY

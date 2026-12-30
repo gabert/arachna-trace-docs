@@ -6,21 +6,73 @@ It needs git, a JDK 17 or newer, and whatever your project needs to run. Without
 
 ## Use
 
-Run it inside your project. Uncommitted changes are included.
+Run it inside your project, with the command that normally starts your application.
 
-With a test as the scenario, everything runs by itself:
+### The cockpit
+
+Started without a command, the tool shows a screen in the terminal from which you manage everything:
+
+```bash
+java -jar arachna-review.jar
+```
+
+| Key | What it does |
+|---|---|
+| `s` | starts the application, or stops it. The command is asked for once and remembered. |
+| `l` | starts logging, or ends it. Each time gives one run, with a name if you want. Nothing is recorded in between. |
+| `c` | sets a checkpoint: it gives a name to this moment in the running program, for example when you reach the next screen. |
+| `n` | names the selected request or run |
+| `v` | compares two runs: press it on the first and then on the second one. The page opens in the browser. |
+| `Enter` | shows the requests of a run, or opens a comparison again |
+| `d` | deletes a run or a comparison, after a question |
+| `q` | stops the application and leaves |
+
+The usual way: start the application, log your case, change the code, restart the application, log the same case again, compare the two runs. The application can keep running between several runs. The screen says when Java files were changed after it was started.
+
+While logging is on, only the newest request, the named ones and the checkpoints are listed. All requests are shown when you open the saved run.
+
+The following commands do the same without the screen.
+
+### Before and after a change
+
+Record the application before you change the code:
+
+```bash
+java -jar arachna-review.jar before --app "mvn spring-boot:run"
+```
+
+Change the code, by yourself or with an agent. This can take days, and you can commit or switch branches meanwhile. Then, in the same folder:
+
+```bash
+java -jar arachna-review.jar after
+```
+
+It starts the application with the same command, records it again and opens the page. `after` can be repeated when the code changes again; it always compares with the last `before`. It stops if the Java code has not changed. The command has to build the changed code, as it does when you start the application yourself.
+
+### Record only your case
+
+Each time the application was started for you, nothing is recorded at first:
+
+1. Wait until the application is ready and go to the screen where your case begins.
+2. Press Enter in the terminal. The recording starts.
+3. Click through your case.
+4. Press Enter again. The recording ends and the tool stops the application.
+
+Repeat the same steps after the change; the recording does not have to start at exactly the same click. Both times, the application should start with the same data. A request that is still running when you end the recording is recorded to its end, for up to 10 seconds. The tool has to start the application itself; it cannot record one that is already running.
+
+### When the change is already there
+
+The tool can also run both versions one after the other. It takes the old code from git into a separate folder. With a test as the scenario, everything runs by itself:
 
 ```bash
 java -jar arachna-review.jar --scenario "mvn test -Dtest=RenewalTest"
 ```
 
-Clicking through the application yourself, once in the old and once in the new version:
+Clicking through the application yourself, first in the old and then in the new version:
 
 ```bash
 java -jar arachna-review.jar --app "mvn spring-boot:run"
 ```
-
-Wait until the application is ready, click through your case, and press Enter in the terminal. The tool stops the old version and starts the new one. Repeat the same steps there. Both versions should start with the same data; if they share a database, reset it in between.
 
 The old code is taken from the point where your branch left the main branch, or from the last commit when you work on the main branch. `--base <commit>` selects another one. `--help` lists all options.
 
@@ -46,6 +98,8 @@ Each review has its own folder in `<home>/.arachna-trace/review/`, outside of yo
 | `review.json` | commits, branch, scenario, date and who ran it |
 | `recordings/` | the recorded calls of each run; with a server they are stored there instead |
 | `before.log`, `now.log` | output of the program |
+
+Each run of the cockpit, of `before` and of `after` is kept in `<home>/.arachna-trace/runs/`, with its recording and a copy of the code as it was.
 
 `java -jar arachna-review.jar list` shows earlier reviews. Nothing is deleted automatically.
 
@@ -98,9 +152,19 @@ agent.jpa_proxy_resolver=hibernate
 
 `copy` names files the scenario needs but git does not have. Resolvers must be on the application's classpath; see [Agents and plugins](plugins/README.md). All agent options are explained in [arachna-agent.cfg](https://github.com/gabert/arachna-trace/blob/main/arachna-trace-agents/jvm/arachna-agent.cfg).
 
-## Same input, same data
+## Requests
 
-The table of requests shows the result of each request before and after the change side by side. A request is one entry into the program: a click in the application or a call from a test. Select a row to see its calls.
+A request is one entry into the program: a click in the application or a call from a test. The page lists the requests of both runs, before and after the change, in the order in which they were made. Each has a number and the date and time when it started.
+
+Select one request in each list and press **Compare**. The runs can have different numbers of requests, for example because one was recorded later. When you select a request of the old run, the one that belongs to it is selected as well; you can select any other one instead. Requests are matched by the calls that ran inside and by their arguments, not by the method they started with. The order is kept.
+
+**Name** gives a request a name of your own. Without one, only its number and time are shown. Names and comparisons are saved in `review.html` at once, so everyone you share the review with sees them. This works while the tool runs. Afterwards the page can only be read. With `--no-open`, or when a test scenario runs without a terminal, the tool ends at once.
+
+If the two selected requests start with different methods, and one of them contains the start of the other, they are compared from there. Otherwise only the calls they have in common are compared.
+
+Checkpoints are shown as dividers between the calls, at the moment you set them. The switch **Checkpoints** shows or hides them; the calls stay the same.
+
+## Same input, same data
 
 Results are compared only when both versions received the same input:
 
@@ -126,6 +190,8 @@ Calls of both runs are paired by method and arguments. For each pair three facts
 | filled dot | The code changed, the input is the same and the result is different. The difference starts here. |
 | hollow dot | The code changed, and the input or a called method differs too. Its own share is unknown. |
 | hollow dot, "Cause not recorded" | Same code, same input, different result. |
+| green line with + | This call runs only after the change: the method is new, or it is now called here. |
+| red line with − | This call ran only before the change. |
 
 Without `--once`, the old code runs twice. Values that differ between those two runs, such as timestamps, are left out and named at the bottom of the page. When you click by hand there is only one old run; then only times within the run and random UUIDs are left out.
 
@@ -137,11 +203,11 @@ If changed code calls another method whose result differs too, the caller gets a
 
 ### Modules
 
-In a project with several modules, the top of the page says how many changes each module contains. The call tree names the module where a call enters another one. Each module has its own color as long as there are no more than 36; the colors stay the same between reviews until modules are added or removed.
+In a project with several modules, the top of the page says how many changes each module contains. The call tree names the module where a call enters another one. The module is taken from the place the running application loaded the class from; when that does not tell it, from the folder of the source file. Each module has its own color as long as there are no more than 36; the colors stay the same between reviews until modules are added or removed.
 
 ## Limits
 
 - The page describes this scenario only. A page without differences does not show that a change is safe.
 - The database, static fields, constructors, getters, setters and changes a method makes to its own object are not recorded.
-- Methods that changed but did not run are listed at the top of the page.
+- The left side shows only calls. Code that changed without a recorded call is listed on the right, under **Changes outside this flow**.
 - The old code runs in a separate folder. A scenario that needs files outside of git must name them with `copy`.

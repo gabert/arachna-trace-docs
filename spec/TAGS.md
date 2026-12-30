@@ -46,7 +46,7 @@ escaping for `;` in tag values — consumers MUST split only on the
 
 | Tag | Source record | Cardinality per call | Value |
 |-----|---------------|----------------------|-------|
-| `VR`| VERSION       | once per stream      | `<major>.<minor>` (e.g. `"1.4"`) |
+| `VR`| VERSION       | once per stream      | `<major>.<minor>` (e.g. `"1.5"`) |
 | `MS`| METHOD_START  | once                 | method signature (UTF-8 string) |
 | `SI`| METHOD_START  | 0..1                 | session id (omitted if empty) |
 | `TN`| METHOD_START + METHOD_END | twice    | thread name |
@@ -62,6 +62,7 @@ escaping for `;` in tag values — consumers MUST split only on the
 | `RE`| RETURN / EXCEPTION | 0..1            | hashed JSON of return or exception (omitted if `RT;VOID`) |
 | `TE`| METHOD_END    | once                 | exit timestamp (decimal int64) |
 | `SQ`| SEQUENCE      | 0..1                 | `<callId>\|<seq>` — agent-observed monotonic ordinal (per agent run). Pair by `callId`, not by adjacency. |
+| `CS`| CODE_SOURCE   | 0..1                 | `<callId>\|<location>` — folder or archive the class was loaded from. Off by default. |
 
 The `MS` and `VR` tags are **always emitted**, regardless of the
 configured `emit_tags` set — `MS` because every call must be
@@ -94,6 +95,9 @@ ARGUMENTS (if any):
 
 SEQUENCE (if any):
   SQ;<callId>|<seq>
+
+CODE_SOURCE (if any):
+  CS;<callId>|<location>
 
 (nested calls' MS blocks recurse here)
 

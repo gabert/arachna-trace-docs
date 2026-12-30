@@ -60,18 +60,22 @@ Undo the change afterwards with `git checkout arachna-trace-demos`.
 
 ## 4. Your own project
 
-Go to your project, on a branch with a change, and name a test that uses the
-changed code:
+Go to your project and start the tool:
+
+```bash
+java -jar path/to/arachna-review.jar
+```
+
+1. Press `s` and enter the command that starts your application, for example `mvn spring-boot:run`.
+2. When your case begins, press `l`. Click through it and press `l` again.
+3. Change the code. Press `s` twice to restart the application, and log the same case again.
+4. Press `v` on the first run and on the second one. The comparison opens in the browser.
+
+If the change is already on your branch, name a test that uses it instead. The
+tool then runs the old and the new version by itself:
 
 ```bash
 java -jar path/to/arachna-review.jar --scenario "mvn test -Dtest=RenewalTest"
-```
-
-Or click through the application yourself, once in the old and once in the new
-version:
-
-```bash
-java -jar path/to/arachna-review.jar --app "mvn spring-boot:run"
 ```
 
 Next: [Compare two versions](review.md) for projects with several modules,

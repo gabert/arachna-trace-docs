@@ -70,7 +70,7 @@ web server with TLS.
 
 | Table | One row for |
 |---|---|
-| `calls` | each method call: method, start and end, thread, session, request, kind of result, calling call |
+| `calls` | each method call: method, start and end, thread, session, request, kind of result, calling call, where the class was loaded from |
 | `payloads` | each recorded value of a call: `AR` arguments, `AX` arguments at the end, `RE` result, `TI` the object itself |
 | `reviews` | each shared review with its page |
 | `requests_view` | each request: first method, number of calls and exceptions |

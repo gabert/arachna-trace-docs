@@ -1,6 +1,6 @@
 # Wire Format — Binary Records
 
-**Normative.** Encoded version: **`major=1`, `minor=4`**.
+**Normative.** Encoded version: **`major=1`, `minor=5`**.
 
 A Arachna Trace stream is a sequence of self-delimited binary frames. Each
 frame is one **record** of one of the ten types defined in §4.
@@ -43,7 +43,7 @@ Every record on the wire is a single frame:
 +--------+--------------+--------------------+
 ```
 
-- **`type`** — one of the nine type bytes in §4.
+- **`type`** — one of the type bytes in §4.
 - **`payload_len`** — number of bytes in the payload. Signed but MUST
   be non-negative; consumers MUST reject negative lengths.
 - **`payload`** — record-specific (see §4 for each type).
@@ -67,8 +67,9 @@ new record types added in future minor versions.
 | 0x08 | ARGUMENTS_EXIT        | `cbor` | After METHOD_END, when mutation tracking is enabled. |
 | 0x09 | VERSION               | see §4.9 | Once at the start of a stream. |
 | 0x0A | SEQUENCE              | see §4.10 | After METHOD_START, when sub-millisecond observation order is desired. |
+| 0x0B | CODE_SOURCE           | see §4.11 | After METHOD_START, when the origin of the class is wanted. Since 1.5. |
 
-Type bytes `0x00` and `0x0B`–`0xFF` are reserved. A producer MUST NOT
+Type bytes `0x00` and `0x0C`–`0xFF` are reserved. A producer MUST NOT
 emit them. A consumer SHOULD log and skip them rather than fail
 (§3, forward-compatibility).
 
@@ -326,6 +327,29 @@ ties on `timestamp` are disambiguated by `seq`).
 The seq value is meaningful only relative to its agent run; comparing
 seqs across different `agent_run_id`s is undefined.
 
+### 4.11 CODE_SOURCE (0x0B)
+
+```
++--------+----------------------------+
+| callId | location                   |
+| uuid   | utf8[payload_len - 16]     |
++--------+----------------------------+
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `callId` | uuid | The callId of the METHOD_START this record belongs to. |
+| `location` | UTF-8 | Where the class of the called method was loaded from, exactly as the runtime reports it. No length prefix; it ends with the payload. |
+
+The reference Java agent writes the URL of the class's `CodeSource`, for
+example `file:/shop/rating-core/target/classes/` or
+`jar:nested:/shop/app.jar/!BOOT-INF/lib/rating-core-1.0.jar!/`. A producer
+MUST NOT interpret the location; finding the module is left to the consumer.
+
+This record is OPTIONAL and MUST be left out when the location is unknown.
+Its position follows the same rule as SEQUENCE. The reference agent emits it
+when `emit_tags` includes `CS`, which is off by default.
+
 For nested calls on the same thread, METHOD_START records are
 strictly LIFO with their METHOD_END counterparts:
 > If A's METHOD_END has been written, B's METHOD_END must already
@@ -423,7 +447,7 @@ Tying §7's per-frame layouts together with the §5 ordering
 rules, this is what a producer emits from "open the stream" to
 "one method invocation done" — for an instance method that
 captures `this` by reference, has two arguments, has SEQUENCE
-enabled (the wire-1.4 default), and returns a value.
+enabled (the default), and returns a value.
 
 CBOR payload bodies are abbreviated as `<bytes — see ...>` —
 those bytes are whatever [CBOR-ENVELOPE.md §10](CBOR-ENVELOPE.md)
@@ -431,8 +455,8 @@ produces for the captured value; the wire wraps them with the
 5-byte frame header verbatim, no transformation.
 
 ```
-VERSION             09 | 00 00 00 04 | 00 01 00 04
-                                       │   │   │   └─ minor = 4
+VERSION             09 | 00 00 00 04 | 00 01 00 05
+                                       │   │   │   └─ minor = 5
                                        │   │   └───── (high byte of minor)
                                        │   └───────── major = 1
                                        └───────────── (high byte of major)
