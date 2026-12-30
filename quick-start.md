@@ -54,7 +54,7 @@ java -jar arachna-trace-review/target/arachna-review.jar --packages com.github.g
 
 The tool runs the last commit and your changed code, and opens a page in the
 browser. The page marks `decorate` with a filled dot: the code changed, the
-input is the same and the result is different.
+arguments are the same and the result is different.
 
 Undo the change afterwards with `git checkout arachna-trace-demos`.
 
@@ -69,7 +69,7 @@ java -jar path/to/arachna-review.jar
 1. Press `s` and enter the command that starts your application, for example `mvn spring-boot:run`.
 2. When your case begins, press `l`. Click through it and press `l` again.
 3. Change the code. Press `s` twice to restart the application, and log the same case again.
-4. Press `v` on the first run and on the second one. The comparison opens in the browser.
+4. Press `v`. A page with all sessions opens in the browser. Select both and press **Compare**.
 
 If the change is already on your branch, name a test that uses it instead. The
 tool then runs the old and the new version by itself:

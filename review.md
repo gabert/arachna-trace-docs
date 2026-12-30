@@ -19,17 +19,17 @@ java -jar arachna-review.jar
 | Key | What it does |
 |---|---|
 | `s` | starts the application, or stops it. The command is asked for once and remembered. |
-| `l` | starts logging, or ends it. Each time gives one run, with a name if you want. Nothing is recorded in between. |
+| `l` | starts logging, or ends it. Each time gives one session, with a name if you want. Nothing is recorded in between. |
 | `c` | sets a checkpoint: it gives a name to this moment in the running program, for example when you reach the next screen. |
-| `n` | names the selected request or run |
-| `v` | compares two runs: press it on the first and then on the second one. The page opens in the browser. |
-| `Enter` | shows the requests of a run, or opens a comparison again |
-| `d` | deletes a run or a comparison, after a question |
+| `n` | names the selected request or session |
+| `v` | opens the page with all sessions in the browser. Select two of them there and press Compare. |
+| `Enter` | shows the requests of a session, or opens a comparison again |
+| `d` | deletes a session or a comparison, after a question |
 | `q` | stops the application and leaves |
 
-The usual way: start the application, log your case, change the code, restart the application, log the same case again, compare the two runs. The application can keep running between several runs. The screen says when Java files were changed after it was started.
+The usual way: start the application, log your case, change the code, restart the application, log the same case again, compare the two sessions. The application can keep running between several sessions. The screen says when Java files were changed after it was started.
 
-While logging is on, only the newest request, the named ones and the checkpoints are listed. All requests are shown when you open the saved run.
+While logging is on, only the newest request, the named ones and the checkpoints are listed. All requests are shown when you open the saved session.
 
 The following commands do the same without the screen.
 
@@ -74,7 +74,7 @@ Clicking through the application yourself, first in the old and then in the new 
 java -jar arachna-review.jar --app "mvn spring-boot:run"
 ```
 
-The old code is taken from the point where your branch left the main branch, or from the last commit when you work on the main branch. `--base <commit>` selects another one. `--help` lists all options.
+The old code is taken from the point where your branch left the main branch, or from the last commit when you work on the main branch. `--base <commit>` selects another one. A module whose own repository does not know that commit is compared from where its branch began. `--help` lists all options.
 
 ### Projects with several modules
 
@@ -96,10 +96,10 @@ Each review has its own folder in `<home>/.arachna-trace/review/`, outside of yo
 | `review.html` | the comparison; one file that can be opened or sent on its own |
 | `change.diff` | the code change, including uncommitted and new Java files |
 | `review.json` | commits, branch, scenario, date and who ran it |
-| `recordings/` | the recorded calls of each run; with a server they are stored there instead |
+| `recordings/` | the recorded calls of each session; with a server they are stored there instead |
 | `before.log`, `now.log` | output of the program |
 
-Each run of the cockpit, of `before` and of `after` is kept in `<home>/.arachna-trace/runs/`, with its recording and a copy of the code as it was.
+Each session of the cockpit, of `before` and of `after` is kept in `<home>/.arachna-trace/runs/`, with its recording and a copy of the code as it was.
 
 `java -jar arachna-review.jar list` shows earlier reviews. Nothing is deleted automatically.
 
@@ -152,26 +152,34 @@ agent.jpa_proxy_resolver=hibernate
 
 `copy` names files the scenario needs but git does not have. Resolvers must be on the application's classpath; see [Agents and plugins](plugins/README.md). All agent options are explained in [arachna-agent.cfg](https://github.com/gabert/arachna-trace/blob/main/arachna-trace-agents/jvm/arachna-agent.cfg).
 
-## Requests
+## Sessions and requests
 
-A request is one entry into the program: a click in the application or a call from a test. The page lists the requests of both runs, before and after the change, in the order in which they were made. Each has a number and the date and time when it started.
+The top of the page lists the saved sessions. Select two of them and press **Compare**. The page shows what the program did in each of them; the older session comes first. To select another one, clear one of the two first. **Add name** gives a session a name of your own.
 
-Select one request in each list and press **Compare**. The runs can have different numbers of requests, for example because one was recorded later. When you select a request of the old run, the one that belongs to it is selected as well; you can select any other one instead. Requests are matched by the calls that ran inside and by their arguments, not by the method they started with. The order is kept.
+A session is one recording of your case; it is not the HTTP session of the application. It consists of requests. A request starts when a thread enters the recorded code and ends when it leaves it again, so one click in the application can cause several. Calls that were handed over to another thread belong to the same request.
 
-**Name** gives a request a name of your own. Without one, only its number and time are shown. Names and comparisons are saved in `review.html` at once, so everyone you share the review with sees them. This works while the tool runs. Afterwards the page can only be read. With `--no-open`, or when a test scenario runs without a terminal, the tool ends at once.
+The code only explains the differences. Modules can have git repositories of their own inside the project folder. A session then notes the branch and commit of each repository, and the comparison lists which modules ran in which version. The list of sessions has one column for each repository. A module that comes as a finished JAR is not listed.
 
-If the two selected requests start with different methods, and one of them contains the start of the other, they are compared from there. Otherwise only the calls they have in common are compared.
+The list box **Request** contains the requests of both sessions as matched pairs, in the order in which they were made, with your checkpoints between them. Select one to see its calls. **Previous** and **Next** go through the differences of all requests.
+
+The sessions can have different numbers of requests, for example because one was recorded later. Requests are matched by the calls that ran inside and by their arguments, not by the method they started with. The order is kept. "Request 29 → 26" was the 29th of the old session and is the 26th of the new one. A request that was made in one session only is listed, but not compared.
+
+**Add name** next to the list box gives a request a name of your own; without one, only its numbers are shown. Names are saved in the session and in `review.html` at once, so everyone you share the review with sees them.
+
+Other sessions can be selected on a page opened from the cockpit, while the cockpit runs. A saved page shows its own two sessions and can only be read. With `--no-open`, or when a test scenario runs without a terminal, the tool ends at once.
+
+If two matched requests start with different methods, and one of them contains the start of the other, they are compared from there. Otherwise only the calls they have in common are compared.
 
 Checkpoints are shown as dividers between the calls, at the moment you set them. The switch **Checkpoints** shows or hides them; the calls stay the same.
 
-## Same input, same data
+## Same arguments, same data
 
-Results are compared only when both versions received the same input:
+Results are compared only when a method was called with the same arguments in both versions:
 
-- **Orange**: same input, different result.
-- **other input**: the values are shown, but not judged.
+- **Orange**: same arguments, different result.
+- **argument …**: the arguments were different, for example `argument premium 472.50 → 525.00`. The result is shown, but not judged.
 
-"Input" means the recorded parameters. The tool does not look into the database. Start both runs with the same data; the command can reset it:
+The tool does not look into the database. Start both sessions with the same data; the command can reset it:
 
 ```bash
 java -jar arachna-review.jar --app "reset-test-data.cmd && mvn spring-boot:run"
@@ -179,21 +187,29 @@ java -jar arachna-review.jar --app "reset-test-data.cmd && mvn spring-boot:run"
 
 ## Values next to the code
 
-Each line of code shows the calls made there with their recorded results, for example `isIsbn13: false`. "Did not run" is shown for methods of the same class, where the source leaves no doubt about which method is meant. A call to another class without a value either did not run or is not recorded, for example because it belongs to a library.
+Each line of code shows the calls made there with their recorded results, for example `isIsbn13: false`. An object is shown with its class and its identity, for example `loadClaim: Claim #770`; the same number is the same object. Each session numbers its own objects, so a call of both sessions shows two numbers, `Claim #770 → #640`. That is not a difference. "Did not run" is shown for methods of the same class, where the source leaves no doubt about which method is meant. A call to another class without a value either did not run or is not recorded, for example because it belongs to a library.
 
 ## How the page reaches its conclusions
 
-Calls of both runs are paired by method and arguments. For each pair three facts are compared: did the code change, was the input the same, was the result the same. A result is the return value, an exception, or a change made to a parameter.
+Calls of both sessions are paired by method and arguments. For each pair three facts are compared: did the code change, were the arguments the same, was the result the same. A result is the return value, an exception, a change made to a parameter, or a change made to another object.
 
 | Mark | Meaning |
 |---|---|
-| filled dot | The code changed, the input is the same and the result is different. The difference starts here. |
-| hollow dot | The code changed, and the input or a called method differs too. Its own share is unknown. |
-| hollow dot, "Cause not recorded" | Same code, same input, different result. |
-| green line with + | This call runs only after the change: the method is new, or it is now called here. |
-| red line with − | This call ran only before the change. |
+| filled dot | The code changed, the arguments are the same and the result is different. The difference starts here. |
+| hollow dot | The code changed, and the arguments or a called method differ too. Its own share is unknown. |
+| hollow dot, "Cause not recorded" | Same code, same arguments, different result. |
+| green line with + | This call ran only in the second session. |
+| red line with − | This call ran only in the first session. |
 
-Without `--once`, the old code runs twice. Values that differ between those two runs, such as timestamps, are left out and named at the bottom of the page. When you click by hand there is only one old run; then only times within the run and random UUIDs are left out.
+Without `--once`, the old code runs twice. Values that differ between those two runs, such as timestamps, are left out and named at the bottom of the page. When you click by hand there is only one old session; then only times within the session and random UUIDs are left out.
+
+### Changed objects
+
+A method can load an object, change it and return nothing. The tool follows each object by its recorded identity: `loadClaim` returned the claim without a payout, the next call received it with one, so the method in between changed it. The page shows this under **Changed objects**, for example `Claim CLM-1004 › payout 4696.80 → 5031.20`. It counts as a different result of that method.
+
+- The object has to be seen twice in the same request: before the change and after it, each time as a parameter or a returned value of a recorded call. Otherwise the change stays invisible.
+- The change belongs to the innermost recorded method that was running all the time between the two moments. That can be the caller of the method that made it.
+- When several threads work on the same object at once, the order of their changes is not certain.
 
 ### Renamed and moved methods
 
@@ -208,6 +224,6 @@ In a project with several modules, the top of the page says how many changes eac
 ## Limits
 
 - The page describes this scenario only. A page without differences does not show that a change is safe.
-- The database, static fields, constructors, getters, setters and changes a method makes to its own object are not recorded.
+- The database, static fields, constructors, getters (also those of records), setters and changes a method makes to its own object are not recorded.
 - The left side shows only calls. Code that changed without a recorded call is listed on the right, under **Changes outside this flow**.
 - The old code runs in a separate folder. A scenario that needs files outside of git must name them with `copy`.
